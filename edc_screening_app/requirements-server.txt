@@ -1,0 +1,55 @@
+# EDC Screening · 모델 서비스 (서버 배포용)
+#
+# 설치 · python3.11 -m pip install -r requirements-server.txt
+#
+# Python 3.11 이상이어야 한다. Ubuntu 22.04 기본인 3.10 에서는
+# scikit-learn 1.8 이 설치되지 않는다 (1.7.2 가 최대). deadsnakes 로
+# 3.11 을 따로 깔고 그 인터프리터로 venv 를 만들 것.
+#
+# requirements.txt 와 다른 점
+#   · streamlit / streamlit-ketcher / plotly 를 뺐다. 예전 Streamlit
+#     화면이 쓰던 것이고 FastAPI 모델 서비스의 import 체인에 없다
+#   · fastapi / uvicorn / joblib 을 넣었다. 원래 파일에 빠져 있어서
+#     그대로 깔면 모델 서비스가 뜨지 않는다
+#
+# 왜 전부 못으로 박았나
+#   예측값이 **판본에 따라 달라진다.** rdkit 은 디스크립터와 MACCS·Morgan
+#   을 계산하고, scikit-learn 은 전처리 객체를 역직렬화하며, xgboost 는
+#   분류기를 역직렬화한다. 개발 환경과 서버가 다른 판본이면 같은 물질에
+#   다른 확률이 나올 수 있다. 실제로 서버에서 rdkit 이 한 단계 높게
+#   깔렸을 때 Test1 재현 오차가 2.97e-08 에서 6.39e-08 로 커졌다.
+#   판정이 뒤집히진 않았지만, 맞출 수 있는 변수를 남겨 둘 이유가 없다.
+#
+# 아래 판본은 2026-11-02 개발 환경과 **같은 값**이다.
+#
+# 설치 뒤에는 반드시 다음을 돌려 재현을 확인할 것.
+#   python scripts/verify_model.py
+#   → 최대 오차 1e-6 미만 · Top-k 선정 불일치 0건
+
+# --- 서비스 ---------------------------------------------------------
+fastapi>=0.115
+uvicorn[standard]>=0.30
+pydantic>=2.7
+
+# --- 예측값에 영향을 주는 것 · 정확히 고정 --------------------------
+rdkit==2026.3.5         # 디스크립터 · MACCS · Morgan · 구조 그림
+scikit-learn==1.8.0     # 전처리 객체(SimpleImputer · VarianceThreshold)
+xgboost==3.2.0          # 분류기
+numpy==2.4.3
+scipy==1.17.1
+joblib==1.5.3
+
+# --- 자료 입출력 -----------------------------------------------------
+pandas==3.0.2
+pyarrow==25.0.1         # parquet (tox21_reference · oof_errors)
+
+# --- 설명 ------------------------------------------------------------
+shap==0.51.0            # 판정 근거 (TreeSHAP)
+
+# --- 보고서 ----------------------------------------------------------
+jinja2>=3.1             # QPRF · Screening Report 템플릿
+
+# --- 시스템 라이브러리 (apt) ----------------------------------------
+# rdkit 의 구조 그리기가 X11 공유 라이브러리를 찾는다. 헤드리스 서버에는
+# 기본으로 없어서 import 단계에서 libXrender.so.1 오류가 난다.
+#   sudo apt install -y libxrender1 libxext6 libsm6 libglib2.0-0

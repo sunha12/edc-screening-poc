@@ -1,0 +1,71 @@
+{
+  "model": "xgb",
+  "combo": "C023 / CFG007 · D12_F0_M150_MorF1024",
+  "threshold": 0.5523809790611267,
+  "split": "random 5-fold OOF",
+  "source": "최종 선정 모델\\EDC_results\\exhaustive_feature_combination\\tuning_8_shortlist_random_v1\\jobs\\RANDOM_C023_XGB_CFG007_F*",
+  "folds": 5,
+  "nTotal": 5631,
+  "counts": {
+    "TP": 850,
+    "FP": 581,
+    "FN": 581,
+    "TN": 3619
+  },
+  "metrics": {
+    "recall": 0.594,
+    "precision": 0.594,
+    "f1": 0.594,
+    "mcc": 0.4557,
+    "auprc": 0.6472,
+    "prevalence": 0.2541,
+    "auprcLift": 2.55
+  },
+  "fnConfidence": {
+    "High": 472,
+    "Medium": 109
+  },
+  "fnTopScaffolds": [
+    {
+      "scaffold": "c1ccccc1",
+      "n": 121
+    },
+    {
+      "scaffold": "",
+      "n": 120
+    },
+    {
+      "scaffold": "c1ccc2ccccc2c1",
+      "n": 5
+    },
+    {
+      "scaffold": "c1cc[nH+]cc1",
+      "n": 5
+    },
+    {
+      "scaffold": "C1CCCCC1",
+      "n": 5
+    },
+    {
+      "scaffold": "C1=CC(c2ccccc2)C=CN1",
+      "n": 4
+    },
+    {
+      "scaffold": "c1ccncc1",
+      "n": 4
+    },
+    {
+      "scaffold": "c1ccc2[nH]ccc2c1",
+      "n": 4
+    },
+    {
+      "scaffold": "O=C1CCCN1",
+      "n": 3
+    },
+    {
+      "scaffold": "c1ccc2c(c1)Sc1ccccc1N2CCCN1CCNCC1",
+      "n": 3
+    }
+  ],
+  "generatedAt": "2026-11-18T11:20:25"
+}

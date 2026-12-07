@@ -1,0 +1,55 @@
+{
+  "모델": "xgb",
+  "조합": "C023 / CFG007 · D12_F0_M150_MorF1024",
+  "명목차원": 1186,
+  "설정": "n_estimators=300 · learning_rate=0.03 · max_depth=6 · min_child_weight=1 · subsample=0.8 · colsample_bytree=0.8 · reg_lambda=1.0 · scale_pos_weight=2.935010 · tree_method=hist",
+  "임계값": 0.5523809790611267,
+  "임계값_기준": "유병률 기준 · 실제 양성 비율 25.41% 지점 (random OOF) · core/predict.py 의 THRESHOLD 와 같은 값이다",
+  "선정_기준": "공통 Validation AUPRC 최고 · 동일 Top-k 에서 Recall·TP 최고 · 고유 FN 최소",
+  "선정_근거문서": "results/three_model_common_validation_v1/three_model_decision_log_final_v1.md",
+  "학습": {
+    "자료": "Train 전체",
+    "n": 5631,
+    "양성": 1431,
+    "scale_pos_weight": "Train 전체에서 계산 (fold 없음)"
+  },
+  "쓰는_법": "models/xgb_c023_train5631_model_v1.joblib (분류기) 와 ..._preprocess_v1.joblib (전처리) 두 개를 그대로 쓴다. core/predict.py 의 transform() 이 학습 때와 같은 순서로 태운다. 모델이 갱신되면 이 두 파일만 갈아 끼운다",
+  "Test_접근": "이 파일을 만들 때 Test1·Test2 를 읽지 않았다",
+  "만든_시각": "2026-10-18T22:38:15",
+  "적합_초": 3.0,
+  "n_jobs": 5,
+  "SEED": 42,
+  "BLAS_스레드": "5",
+  "판본": {
+    "python": "3.12.0",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "numpy": "2.5.3",
+    "pandas": "3.0.6",
+    "scikit-learn": "1.8.0",
+    "xgboost": "3.4.1",
+    "rdkit": "2026.03.3"
+  },
+  "입력파일_md5": {
+    "prepared.parquet": "749eff763d65c68566de924dc65b8e04",
+    "B_디스크립터184_계산값.parquet": "9201b8f82862d4c7e89253b848291195",
+    "random_cv_fold_assignment_v1.csv": "f6e56a31f257a37bd5d2277cb3f7629e"
+  },
+  "예측_재현성": "XGBoost 의 predict_proba 는 같은 입력에 같은 값을 돌려준다. 학습 때와 같은 전처리로 태우면 소수 8자리까지 재현된다 (2026-11-16 독립 검증 · 최대 오차 3e-08).",
+  "임계값_갱신": "2026-11-18",
+  "선정일": "2026-10-27",
+  "출처": "Modeling_10_XGB_C023_Train5631_Test1_Fixed_Evaluation.ipynb",
+  "Test1": {
+    "n": 1126,
+    "AUPRC": 0.614569,
+    "AUROC": 0.768784,
+    "Top_k": 286,
+    "Precision_at_k": 0.548951,
+    "Recall_at_k": 0.550877,
+    "TP": 157,
+    "FP": 129,
+    "FN": 128,
+    "TN": 712
+  },
+  "산출물": "팀원 제공 파일 그대로 · 재저장하거나 다른 모양으로 감싸지 않았다",
+  "검증": "scripts/verify_model.py · 앱의 추론 경로로 Test1 1,126건을 다시 점수 내어 팀원 저장값과 대조. 최대 오차 2.97e-08 · Top-k 선정 불일치 0건"
+}

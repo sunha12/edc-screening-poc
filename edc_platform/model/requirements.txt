@@ -1,0 +1,18 @@
+# 모델 서비스 · 화학 처리와 추론만 담당
+fastapi>=0.115
+uvicorn[standard]>=0.30
+pydantic>=2.7
+
+# 아래는 edc_screening_app/core 가 요구한다 (같은 환경에 이미 설치됨)
+rdkit>=2024.3
+numpy>=1.26
+pandas>=2.0
+pyarrow>=15.0
+jinja2>=3.1
+scikit-learn>=1.4
+
+# 국소 기여도 (core/xai_local.py) · 없으면 「화학적 설명」 구역만 빠지고
+# 판정은 그대로 나온다. 전역 XAI 는 shap 0.54.1 로 뽑았으나 그 판은
+# Python 3.12 이상을 요구한다 — 여기 3.11 에서는 0.51 이 상한이고,
+# TreeSHAP 알고리즘은 같다.
+shap>=0.51

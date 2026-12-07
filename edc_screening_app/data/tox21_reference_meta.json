@@ -1,0 +1,43 @@
+{
+  "generated_at": "2026-09-26T16:53:55",
+  "generated_from": "C:\\Users\\user\\OneDrive\\바탕 화면\\claude\\캡스톤\\data\\EDC_PredDB\\processed\\with_descriptors.csv",
+  "n_molecules": 7039,
+  "n_unique_scaffolds": 2084,
+  "columns_filled": [
+    "NR-AR",
+    "NR-AR-LBD",
+    "NR-AhR",
+    "NR-Aromatase",
+    "NR-ER",
+    "NR-ER-LBD",
+    "NR-PPAR-gamma",
+    "mol_id",
+    "smiles_canonical",
+    "inchikey",
+    "label_EDC_overall",
+    "label_measured_count",
+    "label_confidence",
+    "scaffold"
+  ],
+  "columns_pending": [
+    "oof_pred_NR-ER",
+    "oof_proba_NR-ER",
+    "oof_pred_NR-AR",
+    "oof_proba_NR-AR",
+    "oof_pred_NR-Aromatase",
+    "oof_proba_NR-Aromatase",
+    "oof_pred_NR-AhR",
+    "oof_proba_NR-AhR",
+    "oof_pred_NR-PPAR-gamma",
+    "oof_proba_NR-PPAR-gamma",
+    "oof_pred_NR-ER-LBD",
+    "oof_proba_NR-ER-LBD",
+    "oof_pred_NR-AR-LBD",
+    "oof_proba_NR-AR-LBD",
+    "oof_pred_EDC_overall",
+    "oof_proba_EDC_overall",
+    "split_assignment"
+  ],
+  "pending_note": "oof_* 는 산출물 D3 · split_assignment 는 D4. 모델 확정 후 채운다. 반드시 out-of-fold 예측을 써야 한다.",
+  "status": "잠정본 · 최종 전처리 확정 후 재생성 필요"
+}

@@ -1,0 +1,21 @@
+{
+  "generated_at": "2026-10-28T02:37:12",
+  "generated_from": "C:\\Users\\user\\OneDrive\\바탕 화면\\claude\\캡스톤\\data\\EDC_PredDB\\processed\\with_descriptors.csv",
+  "status": "확정 · Train 5,631 기준",
+  "steps": [
+    {
+      "step": "원본",
+      "n_in": 7581,
+      "n_excluded": 0,
+      "reason": "-",
+      "n_out": 7581
+    },
+    {
+      "step": "Low Confidence 제외",
+      "n_in": 7581,
+      "n_excluded": 542,
+      "reason": "측정된 NR endpoint가 0~1개로 정보 부족",
+      "n_out": 5631
+    }
+  ]
+}

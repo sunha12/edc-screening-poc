@@ -1,0 +1,26 @@
+# EDC 스크리닝 모델링 — 실행 환경
+# Python 3.12.0 — 가상환경 만드는 법은 README §2
+# 설치 · python -m pip install -r requirements.txt
+#
+# **이 판본으로 돌려야 한다.** xgboost 판본이 다르면 xgb 결과가 달라진다
+# (3.2.0 ↔ 3.4.1 에서 Test2 AUPRC 가 0.0100 차이났다 · README §9).
+
+# 모델링
+numpy==2.5.3
+pandas==3.0.6
+scikit-learn==1.8.0
+xgboost==3.4.1
+scipy==1.18.1
+joblib==1.6.0
+threadpoolctl==3.7.0
+
+# 화학 구조 → 디스크립터 / MACCS / Morgan
+rdkit==2026.3.3
+
+# 입출력
+pyarrow==25.0.1
+openpyxl==3.1.5
+et_xmlfile==2.0.0
+
+# 보고서 PDF (make_*_deck.py · make_doc_pdf.py 전용, 모델링에는 불필요)
+playwright==1.56.0   # 설치 후 python -m playwright install chromium

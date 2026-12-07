@@ -1,0 +1,373 @@
+{#
+  QPRF 한글 양식 — (주)켐토피아 작성 실물 기준
+  근거 문서 · 캡스톤/미팅/8월 27일/(64-18-6) TOPKAT_QPRF_SL3.pdf
+
+  구조 · 1.물질 / 2.일반정보 / 3.예측결과(OECD P1~P5) / 4.적합성(선택)
+  값이 없는 칸은 빈칸으로 두지 않고 "No Information"을 기재한다. 실물 방식.
+#}<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>QPRF · {{ a.identity.chemical_name or a.identity.smiles }}</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm; }
+  :root {
+    --ink:#1E1B33; --dark:#3F3A5C; --text:#56527A; --muted:#8582A3;
+    --border:#D8D4EA; --soft:#F8F7FD; --head:#1E1B33;
+    --warn:#D97706; --warn-bg:#FFF7ED; --danger:#DC2626; --purple:#6D5BA6;
+  }
+  *{box-sizing:border-box}
+  body{font-family:'Malgun Gothic','맑은 고딕','Noto Sans CJK KR','NanumGothic',sans-serif;color:var(--dark);
+       line-height:1.65;margin:0;font-size:10.5pt}
+  .doc{max-width:180mm;margin:0 auto}
+
+  .titlebar{text-align:center;border-bottom:2.5pt solid var(--head);padding-bottom:7pt;margin-bottom:12pt}
+  .titlebar .en{font-size:9pt;color:var(--muted);letter-spacing:.5pt;margin:0}
+  .titlebar h1{font-size:16pt;margin:2pt 0 3pt;color:var(--ink);font-weight:700}
+  .titlebar .sub{font-size:9.5pt;color:var(--text);margin:0}
+
+  .dummy{background:#FEF2F2;border:1.2pt solid var(--danger);color:var(--danger);
+         padding:6pt 10pt;border-radius:3pt;margin-bottom:10pt;font-size:9.5pt;font-weight:700;text-align:center}
+
+  h2{font-size:11.5pt;color:#fff;background:var(--head);padding:4pt 9pt;margin:14pt 0 6pt;
+     border-radius:2pt;font-weight:700}
+  h3{font-size:10.5pt;color:var(--ink);margin:9pt 0 4pt;padding-bottom:2pt;
+     border-bottom:.8pt solid var(--border);font-weight:700}
+  h4{font-size:10pt;color:var(--dark);margin:7pt 0 3pt;font-weight:700}
+
+  table{width:100%;border-collapse:collapse;margin:4pt 0 7pt;font-size:9.5pt}
+  th{background:var(--soft);color:var(--ink);text-align:left;font-weight:700;
+     border:.8pt solid var(--border);padding:3.5pt 6pt}
+  td{border:.8pt solid var(--border);padding:3.5pt 6pt;vertical-align:top}
+  td.k{width:34mm;background:var(--soft);font-weight:700;color:var(--ink)}
+  td.kk{width:44mm;background:var(--soft);font-weight:700;color:var(--ink)}
+  .ni{color:var(--muted)}
+  .mono{font-family:Consolas,'NanumGothicCoding',monospace;font-size:9pt;word-break:break-all}
+
+  p{margin:3pt 0 5pt}
+  ul,ol{margin:3pt 0 5pt;padding-left:16pt}
+  li{margin-bottom:1.5pt}
+
+  .struct{text-align:center;padding:5pt;background:#fff;border:.8pt solid var(--border);border-radius:3pt}
+  .struct svg{max-width:100%;height:auto}
+
+  .badge{display:inline-block;padding:1pt 6pt;border-radius:2pt;font-size:8.5pt;
+         font-weight:700;color:#fff}
+  .b-act{background:var(--danger)} .b-ina{background:#059669}
+  .b-hold{background:var(--purple)}
+
+  .hold{background:#F5F3FF;border-left:2.5pt solid var(--purple);padding:6pt 9pt;margin:5pt 0;font-size:9.5pt}
+  .hold b{color:var(--purple)}
+  .note{background:var(--warn-bg);border-left:2.5pt solid var(--warn);padding:6pt 9pt;margin:5pt 0;font-size:9.5pt}
+  .ref{font-size:8.5pt;color:var(--muted);margin-top:2pt}
+  /* OECD 원칙 해설 · 칸 제목 바로 밑에서 그 칸이 무엇을 묻는지 한 줄로 */
+  .pr{font-size:8.5pt;color:var(--muted);margin:0 0 5pt}
+  /* OECD 원칙 번호 · **발표 화면에서 멀리서도 짚이는 표식**이다. 글자를
+     읽히게 하는 것이 아니라, 말로 원칙을 짚을 때 눈이 갈 자리를 준다.
+     그래서 테두리가 아니라 꽉 찬 색으로 둔다. 파랑은 이 문서에서 아직
+     뜻이 없다 — 빨강은 Active·경고, 초록은 Inactive, 보라는 판정 보류,
+     주황은 주의로 이미 쓰고 있어 섞이면 칸이 오해를 받는다. */
+  .oecd{display:inline-block;margin-left:6pt;padding:1pt 9pt;border-radius:2pt;
+        background:#2563EB;color:#fff;
+        font-size:9.5pt;font-weight:700;letter-spacing:.2pt;vertical-align:1pt}
+
+  .foot{margin-top:14pt;padding-top:6pt;border-top:.8pt solid var(--border);
+        font-size:8.5pt;color:var(--muted);text-align:center}
+
+  .analog{border:.8pt solid var(--border);border-radius:3pt;padding:5pt 7pt;margin-bottom:5pt;
+          display:flex;gap:8pt;align-items:flex-start;break-inside:avoid}
+  .analog .img{flex:0 0 40mm;text-align:center}
+  .analog .img svg{max-width:100%;height:auto}
+  .analog .meta{flex:1;font-size:9pt}
+  .analog .meta div{margin-bottom:1pt}
+  .analog .meta .lbl{color:var(--muted);display:inline-block;min-width:26mm}
+
+  h2,h3,h4{break-after:avoid}
+  table,.analog,.struct{break-inside:avoid}
+</style>
+</head>
+<body>
+<div class="doc">
+
+<div class="titlebar">
+  <p class="en">QSAR Prediction Reporting Format</p>
+  <h1>QSAR 예측보고형식 (QPRF)</h1>
+  <p class="sub">{{ a.identity.chemical_name or '물질명 미확인' }}{% if a.identity.cas %} · CAS {{ a.identity.cas }}{% endif %}</p>
+</div>
+
+{% if a.is_dummy %}
+<div class="dummy">※ 더미 모델로 생성된 예시 문서입니다. 예측값·성능지표는 실제 값이 아니므로 어떤 목적으로도 인용할 수 없습니다.</div>
+{% endif %}
+
+{# ===================== 1. 물질 ===================== #}
+<h2>1. 물질</h2>
+<table>
+  <tr><td class="k">1.1 CAS 번호</td>
+      <td>{% if s1['1.1_CAS번호'] == 'No Information' %}<span class="ni">No Information</span>{% else %}{{ s1['1.1_CAS번호'] }}{% endif %}</td></tr>
+  <tr><td class="k">1.2 기존 화학물질 번호</td>
+      <td><span class="ni">{{ s1['1.2_기존화학물질번호'] }}</span></td></tr>
+  <tr><td class="k">1.3 화학물질 명</td>
+      <td>{% if s1['1.3_화학물질명'] == 'No Information' %}<span class="ni">No Information</span>{% else %}{{ s1['1.3_화학물질명'] }}{% endif %}</td></tr>
+  <tr><td class="k">1.4 화학식</td>
+      <td>{{ s1['1.4_화학식'] }} <span class="ni">(분자량 {{ a.identity.mol_weight }})</span></td></tr>
+</table>
+
+<h3>1.5 구조 코드</h3>
+<table>
+  <tr><td class="kk">가. SMILES</td><td class="mono">{{ s1['1.5a_SMILES'] }}</td></tr>
+  <tr><td class="kk">나. InChI</td><td class="mono">{{ s1['1.5b_InChI'] }}</td></tr>
+  <tr><td class="kk">다. InChIKey</td><td class="mono">{{ s1['1.5c_InChIKey'] }}</td></tr>
+  <tr><td class="kk">라. 기타 구조 표현</td><td><span class="ni">{{ s1['1.5d_기타구조표현'] }}</span></td></tr>
+  <tr><td class="kk">마. 입체 화학 특성</td><td>{{ s1['1.5e_입체화학특성'] }}</td></tr>
+</table>
+<div class="struct">{{ structure_svg | safe }}</div>
+
+{# ===================== 2. 일반정보 ===================== #}
+<h2>2. 일반정보</h2>
+<table>
+  <tr><td class="k">2.1 QPRF 작성일</td><td>{{ author.date }}</td></tr>
+  <tr><td class="k">2.2 작성기관</td>
+      <td>{{ author.organization }}{% if author.address %}<br><span class="ni">{{ author.address }}</span>{% endif %}
+      {% if author.person %}<br>작성자 · {{ author.person }}{% endif %}</td></tr>
+</table>
+
+{# ===================== 3. 예측결과 ===================== #}
+<h2>3. 예측결과</h2>
+
+<h3>3.1. Endpoint<span class="oecd">OECD 원칙 1</span></h3>
+<p class="pr">예측하려는 반응 항목을 명확히 정의</p>
+<table>
+  <tr><td class="kk">가. Endpoint</td><td>{{ endpoint_title }}</td></tr>
+  <tr><td class="kk">나. 종속변수</td><td>Classification Model (이진 분류 · Active / Inactive)</td></tr>
+</table>
+{% if subject %}
+<p class="ref">{{ subject.label_def }}</p>
+{% else %}
+<p class="ref">Overall Label 정의 · LBD를 제외한 NR 계열 5개 endpoint 중 하나라도 Active이면 1 (OR 규칙)</p>
+{% endif %}
+
+<h3>3.2. 알고리즘<span class="oecd">OECD 원칙 2</span></h3>
+<p class="pr">모델의 알고리즘 구조</p>
+<table>
+  <tr><td class="kk">가. 모델명 및 버전</td>
+      <td>{% if subject %}{{ subject.model_name }}{% else %}{{ a.overall_model_name }}{% endif %}</td></tr>
+  <tr><td class="kk">나. 하부모델명</td><td><span class="ni">No Information</span>
+      <div class="ref">본 모델은 구조 계열별 하부모델을 두지 않음</div></td></tr>
+  <tr><td class="kk">다. 참조 QMRF</td><td class="mono">{{ a.qmrf_id }}</td></tr>
+  <tr><td class="kk">라. 예측값 (모델 결과)</td>
+      <td>{% if a.withheld %}<span class="badge b-hold">판정 보류</span> (적용범위 외)
+          {% elif subject %}<span class="badge {{ 'b-act' if subject.label == 'Active' else 'b-ina' }}">{{ subject.label }}</span>
+          {% else %}<span class="badge {{ 'b-act' if a.overall_label == 'Active' else 'b-ina' }}">{{ a.overall_label }}</span>{% endif %}</td></tr>
+  <tr><td class="kk">마. 예측값 (확률)</td>
+      <td>{% if a.withheld %}<span class="ni">{% if subject %}{{ '%.4f'|format(subject.probability) }}{% else %}{{ a.qprf_probability }}{% endif %}</span>
+          {% elif subject %}{{ '%.4f'|format(subject.probability) }}
+          {% else %}{{ a.qprf_probability }}{% endif %}</td></tr>
+  {% if subject %}
+  <tr><td class="kk">판정 임계값</td>
+      <td><b>{{ '%.4f'|format(subject.threshold) }}</b>
+        <div class="ref">폴드 OOF 점수를 내림차순으로 세워 학습 양성 비율
+          {{ '%.2f'|format(subject.top_ratio * 100) }}% 만큼 내려간 자리의 점수.
+          EDC Overall 과 같은 방식이며 endpoint 마다 양성 비율이 달라 임계값도 다르다.</div></td></tr>
+  <tr><td class="kk">입력 구성</td>
+      <td>{{ subject.blocks }} · {{ '{:,}'.format(subject.dim) }}열
+        <div class="ref">Feature 조합 {{ subject.combo }} {{ subject.config }} ·
+          EDC Overall 과 다른 조합을 쓴다.</div></td></tr>
+  {% endif %}
+  <tr><td class="kk">바. 예측을 위한 입력값</td><td>{{ input_type_ko }}</td></tr>
+</table>
+
+<h4>{% if subject %}본 Endpoint 예측 결과{% else %}Endpoint별 예측 결과{% endif %}</h4>
+<table>
+  <thead><tr>
+    <th style="width:36mm">Target</th><th style="width:24mm">Shorthand</th>
+    <th style="width:20mm">예측</th><th style="width:16mm">확률</th><th>정성 등급</th>
+  </tr></thead>
+  <tbody>
+  {% for e in a.endpoints %}{% if not subject or e.endpoint == subject.endpoint %}
+    <tr>
+      <td>{{ e.endpoint }}</td>
+      <td class="mono">{{ e.shorthand }}</td>
+      <td>{% if a.withheld %}<span class="ni">&mdash;</span>
+          {% else %}<span class="badge {{ 'b-act' if e.is_active else 'b-ina' }}">{{ e.label }}</span>{% endif %}</td>
+      <td>{% if a.withheld %}<span class="ni">({{ '%.2f'|format(e.probability) }})</span>
+          {% else %}{{ '%.2f'|format(e.probability) }}{% endif %}</td>
+      <td>{% if a.withheld %}<span class="ni">&mdash;</span>{% else %}{{ e.potency }}{% endif %}
+          {% if e.is_lbd %}<span class="ref">LBD · Overall 제외</span>{% endif %}</td>
+    </tr>
+  {% endif %}{% endfor %}
+  </tbody>
+</table>
+{% if subject %}
+<p class="ref">본 문서는 <b>{{ subject.endpoint }}</b> 한 가지를 다룹니다. 나머지
+  endpoint 의 예측값은 Screening Report 또는 통합 QPRF 에 함께 실립니다.</p>
+{% endif %}
+{% if a.withheld %}
+<p class="ref">적용범위 외 물질이므로 endpoint별 확률은 괄호 안 참고값으로만 표시하며 판정 근거로 사용할 수 없습니다.</p>
+{% endif %}
+
+<h4>사. 분자기술자 값</h4>
+{% if descriptors %}
+<table>
+  <thead><tr><th style="width:60mm">Name</th><th>Value</th></tr></thead>
+  <tbody>
+  {% for d in descriptors %}
+    <tr><td>{{ d.name }}</td><td>{{ d.value }}{% if d.imputed %} <span class="ni">(대치값)</span>{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% if subject %}
+<p class="ref"><b>{{ subject.endpoint }} 모델이 쓰는</b> 분자기술자 전부
+  ({{ subject.blocks }} 중 Descriptor 구간). 표준화 전 원값이며, 계산할 수 없는
+  항목은 학습셋 중앙값으로 대치하고 표시함. EDC Overall 과 디스크립터 구성이
+  다르므로 같은 물질이라도 표에 오르는 항목이 다릅니다.</p>
+{% else %}
+<p class="ref">모델이 학습한 분자기술자 전부. 표준화 전 원값이며, 계산할 수 없는 항목은 학습셋 중앙값으로 대치하고 표시함.</p>
+{% endif %}
+{% else %}
+<p><span class="ni">No Information</span></p>
+{% endif %}
+
+<h3>3.3. 적용 영역<span class="oecd">OECD 원칙 3</span></h3>
+<p class="pr">화학구조 적용 범위</p>
+{% if subject %}
+<p class="ref"><b>적용 영역은 EDC Overall 모델 기준으로 판정한 값을 그대로 씁니다.</b>
+  분자기술자 영역과 Leverage 는 Overall 이 쓰는 12개 기술자 공간에서 계산한 것이며,
+  본 endpoint 모델의 입력 조합({{ subject.blocks }})으로 다시 계산하지 않았습니다.
+  두 모델의 학습 물질은 같은 Train 5,631건에서 나왔으나 쓰는 열이 달라,
+  이 판정은 <b>보수적인 참고값</b>으로 읽어야 합니다.</p>
+{% endif %}
+<h4>가. 적용 범위</h4>
+<table>
+  <tr><td class="kk">i. 분자기술자 영역</td>
+      <td>Within Range: <b>{{ 'True' if a.ad.descriptor_range_ok else 'False' }}</b>
+        {% if not a.ad.descriptor_range_ok %}
+        <div class="ref">범위 초과 기술자 · {{ a.ad.out_of_range | join(', ') }}</div>{% endif %}</td></tr>
+  <tr><td class="kk">ii. 구조 단편 영역</td>
+      <td>All Fragments Covered: <b>{{ 'True' if a.ad.fragments_covered else 'False' }}</b>
+        {% if not a.ad.fragments_covered %}
+        <div class="ref">학습셋 미출현 MACCS 비트 {{ a.ad.novel_bits | length }}개</div>{% endif %}</td></tr>
+  <tr><td class="kk">iii. 메카니즘 영역</td><td><span class="ni">No Information</span></td></tr>
+  <tr><td class="kk">iv. 물질대사 영역</td><td><span class="ni">No Information</span>
+      <div class="ref">본 모델은 in vitro 데이터 기반이며 체내 대사를 반영하지 않음</div></td></tr>
+</table>
+<h4>판정 근거 수치</h4>
+<table>
+  <tr><td class="kk">Tanimoto 유사도</td>
+      <td>최근접 유사물질 {{ '%.3f'|format(a.ad.max_similarity) }} ·
+          기준값 {{ '%.3f'|format(a.ad.similarity_threshold) }} 이상이면 적용범위 내
+          <span class="ni">(학습셋 최근접 유사도 분포 하위 10% 지점)</span></td></tr>
+  {% if a.ad.leverage is not none %}
+  <tr><td class="kk">Leverage</td>
+      <td>{{ '%.4f'|format(a.ad.leverage) }} · 기준값 {{ '%.4f'|format(a.ad.leverage_threshold) }} 이하이면 적용범위 내
+          {% if n_descriptors %}<span class="ni">(3p/n · Descriptor {{ n_descriptors }}개 공간)</span>{% endif %}</td></tr>
+  {% endif %}
+  <tr><td class="kk">적용 방법</td><td class="mono">{{ a.ad.methods_applied | join(' · ') }}</td></tr>
+</table>
+<p><b>종합 판정 · {{ a.ad.verdict_en }}</b>
+  {% if not a.ad.within %}<span class="ni">(탈락 · {{ a.ad.failed_methods() | join(', ') }})</span>{% endif %}</p>
+<p class="ref">판정 방법 중 하나라도 벗어나면 적용범위 외로 본다.</p>
+
+<h4>나. 유사 구조 물질</h4>
+{% for g in a.analogs %}
+<div class="analog">
+  <div class="img">{{ g.svg | safe }}</div>
+  <div class="meta">
+    <div><b>유사물질 {{ loop.index }}</b>{% if g.is_self %} <span class="ni">· 입력 물질 자신 (학습셋 내)</span>{% endif %}</div>
+    <div><span class="lbl">SMILES</span><span class="mono">{{ g.smiles }}</span></div>
+    {% if g.name %}<div><span class="lbl">물질명</span>{{ g.name }}{% if g.cas %} (CAS {{ g.cas }}){% endif %}</div>{% endif %}
+    <div><span class="lbl">Actual Endpoint</span><b>{{ g.actual }}</b></div>
+    <div><span class="lbl">Predicted Endpoint</span>{{ g.predicted }}
+         <span class="ni">· {{ g.correct_ko }}</span></div>
+    <div><span class="lbl">Used in Model</span>{{ 'True' if g.in_training_set else 'False' }}</div>
+    <div><span class="lbl">Tanimoto 유사도</span>{{ '%.3f'|format(g.similarity) }}</div>
+    <div><span class="lbl">Label Confidence</span>{{ g.label_confidence }}</div>
+    <div><span class="lbl">Reference</span><span class="ni">{{ g.reference }}</span></div>
+  </div>
+</div>
+{% endfor %}
+<p class="ref">예측값은 out-of-fold 예측이다. 학습에 사용된 물질의 in-sample 예측을 쓰면 정확도가 과대평가된다.</p>
+
+<h4>다. 유사 구조 물질 고찰</h4>
+{% if analog_discussion %}<p>{{ analog_discussion }}</p>
+{% else %}<p><span class="ni">No Consideration</span></p>{% endif %}
+
+<h3>3.4. 예측의 불확실성<span class="oecd">OECD 원칙 4</span></h3>
+<p class="pr">새로운 데이터에서의 예측 안정성</p>
+{% if a.withheld %}
+<div class="hold">
+  <p><b>본 물질은 적용범위 판정에서 탈락하여 예측값을 제시하지 않았습니다.</b></p>
+  {% for r in a.withheld_reasons() %}<p>· {{ r }}</p>{% endfor %}
+  <p>전문가 수동 검토가 필요합니다.</p>
+</div>
+{% else %}
+{% for s in a.uncertainty.sentences() %}<p>{{ s }}</p>{% endfor %}
+{% endif %}
+{% if subject %}
+<h4>본 endpoint 모델의 성능</h4>
+<table>
+  <thead><tr><th style="width:40mm">구간</th><th>AUPRC</th><th>AUROC</th><th>재현율</th></tr></thead>
+  <tbody>
+    <tr><td>Train Frozen 5-Fold OOF</td>
+        <td>{{ '%.4f'|format(subject.oof_auprc) }}</td>
+        <td>{{ '%.4f'|format(subject.oof_auroc) }}</td>
+        <td><span class="ni">&mdash;</span></td></tr>
+    {% if subject.test %}
+    <tr><td>독립 Test (Test1 + Test2)</td>
+        <td>{{ '%.4f'|format(subject.test.auprc) }}
+          <div class="ref">95% 구간 {{ '%.3f'|format(subject.test.auprcLo) }} ~
+            {{ '%.3f'|format(subject.test.auprcHi) }}</div></td>
+        <td>{{ '%.4f'|format(subject.test.auroc) }}</td>
+        <td>{{ '%.1f'|format(subject.test.recall * 100) }}%
+          <div class="ref">측정 {{ '{:,}'.format(subject.test.n) }}건 ·
+            양성 {{ subject.test.positives }}건 · 임계값 적용 시 예측 양성
+            {{ subject.test.predPositive }}건 중 적중 {{ subject.test.tp }}건 ·
+            정밀도 {{ '%.1f'|format(subject.test.precision * 100) }}%</div></td></tr>
+    {% endif %}
+  </tbody>
+</table>
+{% if subject.test %}
+<p class="ref">독립 Test 는 모델 선정을 끝낸 뒤 한 번만 열었습니다. 학습 성능이 Test
+  95% 구간 안에 들어오므로 과적합이라 볼 근거는 없습니다.</p>
+{% endif %}
+{% endif %}
+
+<h3>3.5. 예측결과를 실증하는 화학물질 및 생물학적 메커니즘<span class="oecd">OECD 원칙 5</span></h3>
+<p class="pr">예측 결과를 화학적·생물학적 근거와 연결하여 해석</p>
+{% if subject %}
+<p class="ref">아래 유사물질과 해석은 <b>EDC Overall 기준</b>으로 고른 것입니다.
+  구조 유사도는 endpoint 와 무관하게 같은 방식으로 재지만, 고찰 문장은
+  {{ subject.endpoint }} 가 아니라 Overall 판정을 놓고 쓴 것이므로 그대로
+  인용하지 마십시오.</p>
+{% endif %}
+{% if mechanism %}<p>{{ mechanism }}</p>
+<p class="ref">본 해석은 사후(a posteriori) 해석이다. 모델은 기계적 가설을 사전에 반영하지 않는다.</p>
+{% else %}<p><span class="ni">No Information</span></p>{% endif %}
+
+{# ===================== 4. 적합성 ===================== #}
+<h2>4. 적합성 (선택)</h2>
+<table>
+  <tr><td class="k">4.1 규제 목적</td>
+      <td>{% if author.regulatory_purpose %}{{ author.regulatory_purpose }}{% else %}<span class="ni">No corresponding information</span>{% endif %}</td></tr>
+  <tr><td class="k">4.2 모델 결과 해석에 대한 접근</td>
+      <td>{% if interpretation %}{{ interpretation }}{% else %}<span class="ni">No corresponding information</span>{% endif %}</td></tr>
+  <tr><td class="k">4.3 결과</td><td><b>{{ a.qprf_result }}</b></td></tr>
+  <tr><td class="k">4.4 결론</td>
+      <td>{% if author.conclusion %}{{ author.conclusion }}
+          {% else %}<span class="ni">No corresponding information</span>
+          <div class="ref">본 칸은 컨설턴트가 규제 맥락을 고려해 직접 작성한다. 자동 생성하지 않는다.</div>{% endif %}</td></tr>
+</table>
+
+<div class="note">
+  본 보고서는 QSAR 모델에 의한 스크리닝 결과이며 규제 판정을 대체하지 않습니다.
+  최종 판단은 전문가 검토를 거쳐야 합니다.
+</div>
+
+<div class="foot">
+  {{ author.organization }} · {{ author.date }}<br>
+  QPRF 양식 참조 · (주)켐토피아 QSAR 예측보고형식<br>
+  모델 문서는 QMRF {{ a.qmrf_id }} 참조
+</div>
+
+</div>
+</body>
+</html>

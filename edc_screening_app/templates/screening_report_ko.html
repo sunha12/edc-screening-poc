@@ -1,0 +1,467 @@
+{#
+  Screening Report — 우리 자체 양식
+  물질 1개 · 전체 endpoint · 등급 · Risk Flag · 적용범위 · 불확실성 · 유사물질
+
+  QPRF와 단위가 다르다. QPRF는 예측 1개를 검증 가능하게 만드는 문서이고,
+  이 문서는 물질 1개에 대한 종합 판단을 전달한다. 고객에게 기본으로 나가는 산출물.
+#}<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>EDC Screening Report · {{ a.identity.chemical_name or a.identity.smiles }}</title>
+<style>
+  @page { size: A4; margin: 15mm 13mm; }
+  /* 색 · 화면(web/styles/globals.css :root)과 같은 값이다.
+     문서와 화면이 다른 색을 쓰면 같은 등급이 다른 것으로 읽힌다.
+     등급은 High 빨강 · Medium 파랑 · Low 초록, 판정보류는 민트. */
+  :root {
+    --brand:#1b4f9c; --brand-d:#143c78; --brand-t:#edf1f9;
+    --ink:#030711; --dark:#212739; --text:#364056; --muted:#9ba5b7;
+    --border:#dfe3ea; --soft:#f4f4f8;
+    --high:#d13b49; --high-bg:#fdf0f1;
+    --med:#1f6fd0;  --med-bg:#ecf3fd;
+    --low:#1f8a4c;  --low-bg:#ecf8f0;
+    --hold:#23bec7; --hold-bg:#ebfafb;
+    /* 경고 상자는 등급색을 빌려 쓰지 않는다 — Medium 이 파랑이라
+       빌려 쓰면 경고만 파래진다. */
+    --warn-bg:#fff7ec; --warn-bd:#f7ddb6; --warn-fg:#8a5208;
+  }
+  *{box-sizing:border-box}
+  body{font-family:'Malgun Gothic','맑은 고딕','Noto Sans CJK KR','NanumGothic',sans-serif;color:var(--dark);
+       line-height:1.65;margin:0;font-size:10.5pt}
+  .doc{max-width:184mm;margin:0 auto}
+
+  .head{border-bottom:2.5pt solid var(--brand);padding-bottom:7pt;margin-bottom:10pt;
+        display:flex;justify-content:space-between;align-items:flex-end}
+  .head h1{font-size:15pt;margin:0;color:var(--ink);font-weight:700}
+  .head .sub{font-size:9pt;color:var(--muted);margin:2pt 0 0}
+  .head .right{text-align:right;font-size:8.5pt;color:var(--muted)}
+
+  .dummy{background:var(--high-bg);border:1.2pt solid var(--high);color:var(--high);
+         padding:6pt 10pt;border-radius:3pt;margin-bottom:9pt;font-size:9.5pt;font-weight:700;text-align:center}
+
+  /* 절 사이 · 앞 절의 끝과 다음 머리띠가 붙으면 어디서 끊기는지 안 보인다.
+     띠 위쪽 여백을 넉넉히 둬서 번호 단락을 눈으로 갈라 준다. */
+  h2{font-size:11pt;color:var(--brand-d);background:var(--brand-t);padding:4pt 8pt;
+     margin:22pt 0 6pt;border-left:2.5pt solid var(--brand);border-radius:2pt;font-weight:700}
+  h2:first-of-type{margin-top:14pt}
+  h3{font-size:10pt;color:var(--ink);margin:8pt 0 3pt;font-weight:700}
+
+  /* 요약 카드 */
+  .cards{display:flex;gap:5pt;margin:8pt 0 10pt}
+  .card{flex:1;border:1pt solid var(--border);border-radius:3pt;padding:6pt 8pt;background:#fff}
+  .card .t{font-size:8pt;color:var(--muted);margin:0 0 2pt;letter-spacing:.2pt}
+  .card .v{font-size:13pt;font-weight:700;margin:0;line-height:1.25}
+  .card .n{font-size:8pt;color:var(--muted);margin:1pt 0 0}
+  /* 테두리·바탕을 입히는 쪽은 **결론 한 장**이다. 검토 등급까지 칠하면
+     먼저 볼 순서를 정하는 값이 판정 자체보다 커 보인다 — 등급은 값
+     글자만 그 색으로 적는다 (화면 Cards 의 vc 와 같은 규칙). */
+  .card.g-Active{border-color:var(--high);background:var(--high-bg)}   .card.g-Active .v{color:var(--high)}
+  .card.g-Inactive{border-color:var(--low);background:var(--low-bg)}   .card.g-Inactive .v{color:var(--low)}
+  .card.g-hold{border-color:var(--hold);background:var(--hold-bg)}     .card.g-hold .v{color:#14858c}
+  .card .v.c-High{color:var(--high)} .card .v.c-Medium{color:var(--med)}
+  .card .v.c-Low{color:var(--low)}   .card .v.c-hold{color:#14858c}
+
+  table{width:100%;border-collapse:collapse;margin:4pt 0 6pt;font-size:9.5pt}
+  th{background:var(--soft);color:var(--ink);text-align:left;font-weight:700;
+     border:.8pt solid var(--border);padding:3.5pt 6pt}
+  td{border:.8pt solid var(--border);padding:3.5pt 6pt;vertical-align:top}
+  td.k{width:32mm;background:var(--soft);font-weight:700;color:var(--ink)}
+  .ni{color:var(--muted)}
+  .mono{font-family:Consolas,'NanumGothicCoding',monospace;font-size:9pt;word-break:break-all}
+
+  p{margin:3pt 0 5pt}
+  ul{margin:3pt 0 5pt;padding-left:15pt} li{margin-bottom:1.5pt}
+
+  .badge{display:inline-block;padding:1pt 6pt;border-radius:2pt;font-size:8.5pt;font-weight:700;color:#fff}
+  .b-act{background:var(--high)} .b-ina{background:var(--low)} .b-hold{background:var(--hold)}
+
+  .row2{display:flex;gap:8pt;align-items:flex-start}
+  .struct{flex:0 0 52mm;text-align:center;border:.8pt solid var(--border);
+          border-radius:3pt;padding:4pt;background:#fff}
+  .struct svg{max-width:100%;height:auto}
+  .row2 .info{flex:1}
+
+  /* Risk Flag 2x2 */
+  .matrix{width:100%;border-collapse:collapse;margin:4pt 0;font-size:8.5pt;table-layout:fixed}
+  .matrix th{background:var(--soft);text-align:center;padding:3pt;font-size:8.5pt}
+  .matrix td{border:.8pt solid var(--border);padding:4pt 5pt;text-align:center;height:13mm;vertical-align:middle}
+  .matrix td.on{background:var(--high-bg);border:1.5pt solid var(--high);font-weight:700;color:var(--high)}
+  .matrix td .lab{display:block;font-size:9.5pt;font-weight:700}
+
+  /* 게이지 바 */
+  .gauge{position:relative;height:7pt;border-radius:4pt;margin:2pt 0 7pt;
+         background:linear-gradient(90deg,#86EFAC 0%,#FDE68A 50%,#FCA5A5 100%)}
+  .gauge .pin{position:absolute;top:-2.5pt;width:1.8pt;height:12pt;background:var(--ink);border-radius:1pt}
+  .gauge .oor{position:absolute;top:-2.5pt;width:1.8pt;height:12pt;background:var(--hold);border-radius:1pt}
+  .gscale{display:flex;justify-content:space-between;font-size:7.5pt;color:var(--muted);margin-top:-5pt}
+
+  .hold-box{background:var(--hold-bg);border-left:2.5pt solid var(--hold);padding:7pt 10pt;margin:6pt 0;font-size:9.5pt}
+  .hold-box b{color:#14858c}
+  .note{background:var(--warn-bg);border-left:2.5pt solid var(--warn-bd);color:var(--warn-fg);
+        padding:6pt 9pt;margin:6pt 0;font-size:9pt}
+  .note b{color:var(--warn-fg)}
+  .ref{font-size:8.5pt;color:var(--muted);margin-top:2pt}
+
+  .analog{border:.8pt solid var(--border);border-radius:3pt;padding:4pt 6pt;margin-bottom:4pt;
+          display:flex;gap:7pt;align-items:center;break-inside:avoid;font-size:9pt}
+  .analog .img{flex:0 0 32mm;text-align:center}
+  .analog .img svg{max-width:100%;height:auto}
+  .analog .m{flex:1}
+  .analog .m .lbl{color:var(--muted);display:inline-block;min-width:28mm;padding-right:4pt}
+  .ok-tag{color:var(--low);font-weight:700} .no-tag{color:var(--high);font-weight:700}
+
+  /* 기여도 막대 · 화면(.cbar)과 같은 꼴. 0 선을 가운데 두고 좌우로 뻗는다 —
+     어느 쪽으로 갔는지가 길이보다 중요하다. */
+  /* 갈래 상자 · 셋을 줄만 띄워 쌓으면 어디서 끊기는지 보이지 않는다.
+     테두리를 두르고 머리띠를 달아 눈으로 끊어 준다. */
+  .fbox{border:.8pt solid var(--border);border-radius:3pt;margin:5pt 0;break-inside:avoid}
+  .fbox > h3{margin:0;padding:3.5pt 8pt;background:var(--soft);font-size:9.5pt;
+             border-bottom:.8pt solid var(--border);border-radius:2.5pt 2.5pt 0 0}
+  .fbox > .b{padding:5pt 8pt}
+  .cbars{margin:3pt 0 5pt}
+  .cbar{display:flex;align-items:center;gap:6pt;margin-bottom:2.5pt;break-inside:avoid}
+  .cbar .t{flex:1 1 auto;min-width:0;font-size:8.5pt;line-height:1.3}
+  .cbar .t b{color:var(--ink);font-weight:700}
+  .cbar .t i{display:block;font-style:normal;font-size:7.5pt;color:var(--muted)}
+  .cbar .track{flex:0 0 46mm;position:relative;height:5pt;background:var(--soft);border-radius:3pt}
+  .cbar .track .mid{position:absolute;left:50%;top:-1.5pt;bottom:-1.5pt;width:.5pt;background:var(--border)}
+  .cbar .f{position:absolute;top:0;height:100%}
+  .cbar .f.up{left:50%;background:var(--high);border-radius:0 3pt 3pt 0}
+  .cbar .f.dn{right:50%;background:var(--low);border-radius:3pt 0 0 3pt}
+  .cbar .n{flex:0 0 16mm;text-align:right;font-size:8pt;font-family:Consolas,'NanumGothicCoding',monospace}
+  .cbar .n.up{color:var(--high)} .cbar .n.dn{color:var(--low)}
+
+  /* 등급 띠 · 레이더 · 분포 그림 */
+  .svgbox{margin:4pt 0}
+  .svgbox svg{width:100%;max-width:112mm;height:auto}
+  /* 등급 띠 · 화면에서는 카드 한 칸 폭이다. 문서 폭 전부로 늘리면 글자가
+     제목보다 커진다. 카드 네 장 중 한 장 남짓으로 묶어 둔다. */
+  .gradebar{margin:4pt 0 2pt;max-width:62mm}
+  .gradebar svg{width:100%;height:auto}
+
+  .tag{display:inline-block;padding:.5pt 5pt;border-radius:2pt;font-size:8pt;font-weight:700;
+       border:.8pt solid var(--border);background:var(--soft);color:var(--text)}
+  .tag.hi{border-color:var(--high);background:var(--high-bg);color:var(--high)}
+  .tag.lo{border-color:var(--low);background:var(--low-bg);color:var(--low)}
+  .tag.md{border-color:var(--med);background:var(--med-bg);color:var(--med)}
+  .pass{color:var(--low);font-weight:700} .fail{color:var(--high);font-weight:700}
+  tr.hot td{background:#FFF8F8}
+
+  .foot{margin-top:12pt;padding-top:6pt;border-top:.8pt solid var(--border);
+        font-size:8.5pt;color:var(--muted);text-align:center}
+  h2,h3{break-after:avoid} table,.analog,.struct,.matrix{break-inside:avoid}
+</style>
+</head>
+<body>
+<div class="doc">
+
+<div class="head">
+  <div>
+    <h1>EDC Screening Report</h1>
+    <p class="sub">내분비계 장애 가능성 스크리닝 결과 · Tox21 기반 QSAR 모델</p>
+  </div>
+  <div class="right">
+    {{ author.date }}<br>{{ author.organization }}
+    {% if author.client %}<br>고객사 · {{ author.client }}{% endif %}
+  </div>
+</div>
+
+{% if a.is_dummy %}
+<div class="dummy">※ 더미 모델로 생성된 예시 문서입니다. 예측값·성능지표는 실제 값이 아니므로 어떤 목적으로도 인용할 수 없습니다.</div>
+{% endif %}
+
+{# ===== 요약 카드 ===== #}
+{# 화면(판정 결과)의 카드 네 장과 같은 값·같은 순서. #}
+<div class="cards">
+  <div class="card{{ ' g-hold' if a.withheld }}">
+    <p class="t">검토 등급</p>
+    <p class="v {{ 'c-hold' if a.withheld else 'c-' ~ a.grade }}">{{ a.grade_display }}</p>
+    <p class="n">{{ a.action }}</p>
+  </div>
+  <div class="card">
+    <p class="t">적용범위 (AD)</p>
+    <p class="v" style="font-size:11pt">{{ a.ad.verdict_ko }}</p>
+    <p class="n">{% if a.ad.within %}{{ a.ad.methods_applied|length }}개 방법 모두 통과{% else %}탈락 · {{ a.ad.failed_methods()|join(', ') }}{% endif %}</p>
+  </div>
+  <div class="card{{ '' if a.withheld else ' g-' ~ a.overall_label }}">
+    <p class="t">EDC 종합 판정</p>
+    <p class="v">{% if a.withheld %}<span class="ni" style="font-size:11pt">제시 불가</span>{% else %}{{ a.overall_label }}{% endif %}</p>
+    <p class="n">{% if a.withheld %}참고값 {{ '%.2f'|format(a.overall_probability) }}{% else %}예측값 {{ '%.2f'|format(a.overall_probability) }}{% endif %}</p>
+  </div>
+  <div class="card">
+    <p class="t">Risk Flag</p>
+    <p class="v" style="font-size:11pt">{% if a.withheld %}<span class="ni">&mdash;</span>{% else %}{{ a.risk_flag[0] }}{% endif %}</p>
+    <p class="n">{% if a.withheld %}적용범위 외이므로 산출하지 않음{% else %}Pathway {{ '양성' if a.n_active_nr > 0 else '음성' }} · LBD {{ '양성' if a.lbd_positive else '음성' }}{% endif %}</p>
+  </div>
+</div>
+
+{# 등급 띠 · 화면에서 카드 바로 아래에 놓이는 그림이다. #}
+{% if charts and charts.scaleBar %}
+<div class="gradebar">{{ charts.scaleBar | safe }}</div>
+<p class="ref">임계값 · High ≥ {{ '%.4f'|format(a.t_high) }} · Medium ≥ {{ '%.4f'|format(a.t_low) }} · 그 아래 Low.</p>
+{% endif %}
+
+{% if a.withheld %}
+<div class="hold-box">
+  <p><b>이 물질은 예측값을 제시하지 않습니다.</b> 모델이 학습한 화학구조 범위를 벗어나 판단할 자격이 없습니다.</p>
+  {% for r in a.withheld_reasons() %}<p>· {{ r }}</p>{% endfor %}
+  <p><b>전문가 수동 검토가 필요합니다.</b> 아래 유사물질과 물질 정보를 검토의 출발점으로 활용하십시오.</p>
+</div>
+{% endif %}
+
+{# 적용범위 판정 표 · 화면과 같이 **보류 건은 맨 앞**, 아니면 Risk Flag 뒤에 둔다. #}
+{% macro ad_table() %}
+<table>
+  <thead><tr>
+    <th style="width:34mm">판정 방법</th><th style="width:16mm">결과</th><th>근거 수치</th>
+  </tr></thead>
+  <tbody>
+  {# **적용 중인 방법만 싣는다.** 「계산만」 행에 「통과」가 붙으면
+     여섯 가지를 모두 통과한 것처럼 읽힌다. #}
+  {% for b in ad_breakdown if b.applied %}
+    <tr{% if not b.passed %} class="hot"{% endif %}>
+      <td>{{ b.label }}</td>
+      <td><span class="{{ 'pass' if b.passed else 'fail' }}">{{ '통과' if b.passed else '탈락' }}</span></td>
+      <td class="mono">{{ b.detail }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p class="ref">본 모델은 in vitro 데이터 기반이며 체내 대사를 반영하지 않습니다. 적용 중인 방법 하나라도 벗어나면 적용범위 외로 봅니다.</p>
+{% if a.ad.imputed_descriptors %}
+<p class="ref">계산 불가로 학습셋 중앙값으로 대치한 기술자 · {{ a.ad.imputed_descriptors|join(', ') }}</p>
+{% endif %}
+{% endmacro %}
+
+{% set ns = namespace(n=0) %}
+
+{% if a.withheld %}
+{% set ns.n = ns.n + 1 %}<h2>{{ ns.n }}. 적용범위 판정</h2>
+{{ ad_table() }}
+{% endif %}
+
+{# ===== 물질 정보 ===== #}
+{% set ns.n = ns.n + 1 %}<h2>{{ ns.n }}. 물질 정보</h2>
+<div class="row2">
+  <div class="struct">{{ structure_svg | safe }}</div>
+  <div class="info">
+    <table style="margin-top:0">
+      <tr><td class="k">물질명</td><td>{{ a.identity.chemical_name or '<span class="ni">No Information</span>'|safe }}</td></tr>
+      <tr><td class="k">CAS 번호</td><td>{{ a.identity.cas or '<span class="ni">No Information</span>'|safe }}</td></tr>
+      <tr><td class="k">화학식 · 분자량</td><td>{{ a.identity.formula }} · {{ a.identity.mol_weight }}</td></tr>
+      <tr><td class="k">SMILES</td><td class="mono">{{ a.identity.smiles }}</td></tr>
+      <tr><td class="k">InChIKey</td><td class="mono">{{ a.identity.inchikey }}</td></tr>
+    </table>
+  </div>
+</div>
+<p class="ref">입체화학 · {{ a.identity.stereo_description }}</p>
+
+{# ===== 주요 디스크립터 ===== #}
+{% if gauges or (charts and charts.distributions) %}
+{% set ns.n = ns.n + 1 %}<h2>{{ ns.n }}. 주요 디스크립터</h2>
+<p class="ref">모델이 쓰는 분자기술자 · 학습셋 범위</p>
+{% for g in gauges %}
+<div style="margin-bottom:6pt">
+  <div style="font-size:9pt">{{ g.label }} · <b>{{ g.value }}</b>
+    <span class="ni">(학습셋 {{ g.min }} ~ {{ g.max }}){% if g.out_of_range %} · <span style="color:var(--hold);font-weight:700">범위 초과</span>{% endif %}</span></div>
+  <div class="gauge"><div class="{{ 'oor' if g.out_of_range else 'pin' }}" style="left:{{ g.pct }}%"></div></div>
+  <div class="gscale"><span>{{ g.min }}</span><span>{{ g.max }}</span></div>
+</div>
+{% endfor %}
+{% if gauges %}<p class="ref">보라색 마커는 학습셋 범위 초과를 뜻합니다.</p>{% endif %}
+{% if charts and charts.distributions %}
+{% for d in charts.distributions %}
+<div class="svgbox">{{ d.svg | safe }}</div>
+{% endfor %}
+<p class="ref">연보라 막대 = 학습셋 분포 · 검은 선 = 이 물질 · 빨간 점선 = 학습셋 평균</p>
+{% endif %}
+{% endif %}
+
+{# ===== 판정 근거 · 이 분자 하나의 국소 기여도 ===== #}
+{% if local_xai and xai_groups %}
+{% set ns.n = ns.n + 1 %}<h2>{{ ns.n }}. 판정 근거</h2>
+<p class="ref">{{ local_xai.method }}</p>
+<p>{{ local_xai.narrative }}</p>
+{# 화면은 세 갈래를 탭으로 갈아 끼운다. 문서에는 넘길 손이 없으므로 죽 늘어놓는다. #}
+{% for name, rows in xai_groups %}
+<div class="fbox">
+<h3>{{ name }} <span class="ni">· {{ rows|length }}</span></h3>
+<div class="b">
+{% if rows %}
+<div class="cbars">
+  {% for r in rows %}
+  <div class="cbar">
+    <div class="t"><b{% if r.mono %} class="mono"{% endif %}>{{ r.head }}</b><i>{{ r.sub }}</i></div>
+    <div class="track"><span class="mid"></span>
+      <span class="f {{ 'up' if r.c >= 0 else 'dn' }}" style="width:{{ '%.2f'|format(r.c|abs / xai_scale * 50) }}%"></span></div>
+    <div class="n {{ 'up' if r.c >= 0 else 'dn' }}">{{ '+' if r.c >= 0 else '−' }}{{ '%.4f'|format(r.c|abs) }}</div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<p class="ref" style="margin:0">이 분자에서 켜진 {{ name }} 비트가 없습니다.</p>
+{% endif %}
+</div>
+</div>
+{% endfor %}
+{% endif %}
+
+{# ===== Endpoint별 예측 결과 ===== #}
+{% set ns.n = ns.n + 1 %}<h2>{{ ns.n }}. Endpoint별 예측 결과</h2>
+<div class="row2">
+  <div class="info">
+    <table style="margin-top:0">
+      <thead><tr>
+        <th style="width:32mm">Endpoint</th><th style="width:22mm">약어</th>
+        <th style="width:15mm">예측</th><th style="width:14mm">확률</th><th>정성 등급</th>
+      </tr></thead>
+      <tbody>
+      {% for e in a.nr_endpoints + a.lbd_endpoints %}
+        <tr{% if not a.withheld and e.is_active and not e.is_lbd %} class="hot"{% endif %}>
+          <td>{{ e.endpoint }}</td><td class="mono">{{ e.shorthand }}</td>
+          <td>{% if a.withheld %}<span class="ni">&mdash;</span>{% else %}<span class="badge {{ 'b-act' if e.is_active else 'b-ina' }}">{{ e.label }}</span>{% endif %}</td>
+          <td>{% if a.withheld %}<span class="ni">({{ '%.2f'|format(e.probability) }})</span>{% else %}{{ '%.2f'|format(e.probability) }}{% endif %}</td>
+          <td>{% if a.withheld %}<span class="ni">&mdash;</span>{% else %}{{ e.potency }}{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if charts and charts.radar %}
+  <div class="struct" style="flex:0 0 58mm">{{ charts.radar | safe }}</div>
+  {% endif %}
+</div>
+{% if a.withheld %}
+<p class="ref">적용범위 외 물질이므로 확률은 괄호 안 <b>참고값</b>으로만 표시하며 판정 근거로 사용할 수 없습니다. Radar도 회색으로 표시합니다.</p>
+{% endif %}
+
+{% if not a.withheld %}
+{# ===== Risk Flag ===== #}
+{% set ns.n = ns.n + 1 %}<h2>{{ ns.n }}. Risk Flag</h2>
+<p class="ref">Pathway × LBD 조합 · 4등급</p>
+<table class="matrix">
+  <thead><tr><th style="width:26mm"></th><th>LBD 결합 양성</th><th>LBD 결합 음성</th></tr></thead>
+  <tbody>
+    <tr>
+      <th>Pathway 반응 양성</th>
+      <td class="{{ 'on' if a.pathway_positive and a.lbd_positive }}"><span class="lab">High Risk</span>두 신호 모두 확인</td>
+      <td class="{{ 'on' if a.pathway_positive and not a.lbd_positive }}"><span class="lab">추가 검토</span>비수용체 경로 가능성</td>
+    </tr>
+    <tr>
+      <th>Pathway 반응 음성</th>
+      <td class="{{ 'on' if not a.pathway_positive and a.lbd_positive }}"><span class="lab">Caution</span>조건부 활성화 가능성</td>
+      <td class="{{ 'on' if not a.pathway_positive and not a.lbd_positive }}"><span class="lab">낮은 주의</span>두 신호 모두 음성</td>
+    </tr>
+  </tbody>
+</table>
+<p><b>{{ a.risk_flag[0] }}</b> · {{ a.risk_flag[1] }}</p>
+{% if not a.uncertainty.risk_flag_consistent %}
+<div class="note">두 신호가 불일치합니다. 규제 목적상 본 결과는 <b>불확실한 것으로 간주</b>하고 추가 검토를 권고합니다.</div>
+{% endif %}
+
+{# ===== 적용범위 ===== #}
+{% set ns.n = ns.n + 1 %}<h2>{{ ns.n }}. 적용범위 판정</h2>
+{{ ad_table() }}
+{% endif %}
+
+{# ===== 유사물질 · 화면은 한 장씩 넘겨 보고 문서는 전부 세로로 쌓는다 ===== #}
+{% set ns.n = ns.n + 1 %}<h2>{{ ns.n }}. 구조 유사 물질</h2>
+<p class="ref">학습 데이터에서 구조가 가장 비슷한 물질과 그 실측 결과입니다. 예측 근거를 직관적으로 확인할 수 있습니다.</p>
+{% for g in a.analogs %}
+{# 화면과 같이 **두 칸만** 싣는다. 「모델 예측(OOF)」은 참조표에 해당 열이
+   없어 어느 물질에나 미산출이고, 「Reference」는 Tox21 하나뿐이라 전부
+   같은 값이다. 「Label Confidence」는 값이 변하지만 이름만으로 뜻이
+   읽히지 않는다. 남는 것은 얼마나 닮았고 그 물질의 실측이 무엇이냐다. #}
+<div class="analog">
+  <div class="img">{{ g.svg | safe }}</div>
+  <div class="m">
+    <div><b>{{ loop.index }}. {{ g.name or g.smiles }}</b>{% if g.cas %} <span class="ni">CAS {{ g.cas }}</span>{% endif %}
+      {% if g.is_self %}<span class="ni"> · 입력 물질 자신</span>{% endif %}</div>
+    <div style="margin-top:2pt">
+      <span class="lbl">Tanimoto 유사도</span><b>{{ '%.3f'|format(g.similarity) }}</b>
+      <span class="lbl" style="min-width:20mm">실측 (Actual)</span>
+      <span class="badge {{ 'b-act' if g.actual == 'Active' else 'b-ina' }}">{{ g.actual }}</span>
+    </div>
+    <div class="mono ni" style="margin-top:2pt">{{ g.smiles }}</div>
+  </div>
+</div>
+{% endfor %}
+
+{# ===== 규제기관 평가 · 모델 밖의 판단 ===== #}
+{% if regulatory %}
+{% set e = regulatory.echa %}{% set p = regulatory.epa %}
+{% set ns.n = ns.n + 1 %}<h2>{{ ns.n }}. 규제기관 평가</h2>
+<p class="ref">외부 자료가 이 물질을 어떻게 보는가</p>
+<table>
+  <thead><tr>
+    <th style="width:18mm">출처</th><th style="width:40mm">이 물질에 대한 평가</th>
+    <th>식별 · 비고</th>
+  </tr></thead>
+  <tbody>
+  <tr>
+    <td><b>ECHA</b></td>
+    <td>
+      {% if e %}
+        {% if e.humanHealth %}<span class="tag {{ 'hi' if e.humanHealth == '양성' else 'lo' }}">내분비계 교란물질 {{ e.humanHealth }}</span>
+        {% else %}<span class="tag">결론 전 (inconclusive)</span>{% endif %}
+        {% if e.environment %}<div style="margin-top:3pt"><span class="tag hi">환경 · 교란 우려</span></div>{% endif %}
+      {% else %}<span class="tag">목록에 없음</span>{% endif %}
+    </td>
+    <td>
+      {% if e %}{{ e.substance }}<div class="mono">CAS {{ e.cas or '—' }} · EC {{ e.ec or '—' }} · {{ e.matchedBy }} 대조</div>
+      {% else %}<span class="mono">받아 둔 평가 목록에 없음</span>{% endif %}
+      <div class="mono ni">{{ regulatory.echaSearchUrl }}</div>
+    </td>
+  </tr>
+  <tr>
+    <td><b>EPA</b></td>
+    <td>
+      {% if p %}
+        <span class="tag {{ 'hi' if p.anyActive else 'lo' }}">ER · AR 활성 {{ '보고됨' if p.anyActive else '없음' }}</span>
+        <div style="margin-top:3pt">
+        {% for x in p.scores if x.active %}<span class="tag md">{{ x.label }} {{ x.scoreKo }}</span> {% endfor %}
+        </div>
+      {% else %}<span class="tag">목록에 없음</span>{% endif %}
+    </td>
+    <td>
+      {% if p %}{{ p.name }}<div class="mono">{{ p.dtxsid }} · CAS {{ p.casrn or '—' }} · {{ p.matchedBy }} 대조</div>
+      {% else %}<span class="mono">{{ regulatory.epaDtxsid or '식별자를 찾지 못했습니다' }}</span>{% endif %}
+      <div class="mono ni">{{ regulatory.epaUrl }}</div>
+    </td>
+  </tr>
+  <tr>
+    <td><b>PubChem</b></td>
+    <td><span class="tag lo">구조 조회에 사용</span></td>
+    <td><span class="mono">{% if a.identity.pubchem_cid %}CID {{ a.identity.pubchem_cid }}{% else %}구조 · 명칭 조회{% endif %}</span>
+      <div class="mono ni">{{ regulatory.pubchemUrl }}</div></td>
+  </tr>
+  </tbody>
+</table>
+{% if e or p %}
+<p class="ref">{{ [e and (e.source ~ ' · ' ~ e.asOf), p and p.source]|select|join(' · ') }} 기준. 학습 라벨(Tox21)과 출처가 다르므로, <b>본 모델의 예측을 검증할 수 있는 추가 외부 자료</b>입니다.</p>
+{% else %}
+<p class="ref"><b>목록에 없다는 것이 안전하다는 뜻은 아닙니다.</b> 평가 대상이 된 적이 없다는 뜻이므로, 위 주소에서 직접 확인하십시오.</p>
+{% endif %}
+{% endif %}
+
+{% if author.conclusion %}
+{% set ns.n = ns.n + 1 %}<h2>{{ ns.n }}. 컨설턴트 결론</h2>
+<p>{{ author.conclusion }}</p>
+{% endif %}
+
+<div class="note">
+  본 보고서는 <b>AI 스크리닝 결과</b>이며 규제 판정을 대체하지 않습니다.
+  검토 우선순위 결정을 지원하는 목적으로만 사용하며, 최종 판단은 전문가 검토를 거쳐야 합니다.
+  {% if a.withheld %}특히 본 물질은 모델 적용범위를 벗어나 예측값이 제시되지 않았습니다.{% endif %}
+</div>
+
+<div class="foot">
+  {{ author.organization }}{% if author.person %} · {{ author.person }}{% endif %} · {{ author.date }}<br>
+  모델 · {{ a.overall_model_name }} · 학습 데이터 Tox21<br>
+  Endpoint · NR 계열 5종 (Overall 산정) + LBD 2종 (Risk Flag 해석)
+</div>
+
+</div>
+</body>
+</html>

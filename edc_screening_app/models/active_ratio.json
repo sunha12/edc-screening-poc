@@ -1,0 +1,63 @@
+{
+  "generated_at": "2026-10-28T02:37:12",
+  "generated_from": "C:\\Users\\user\\OneDrive\\바탕 화면\\claude\\캡스톤\\data\\EDC_PredDB\\processed\\with_descriptors.csv",
+  "status": "확정 · Train 5,631 기준",
+  "endpoints": {
+    "NR-ER": {
+      "n_measured": 4812,
+      "n_active": 619,
+      "n_inactive": 4193,
+      "active_ratio": 0.1286,
+      "n_missing": 819
+    },
+    "NR-AR": {
+      "n_measured": 5550,
+      "n_active": 232,
+      "n_inactive": 5318,
+      "active_ratio": 0.0418,
+      "n_missing": 81
+    },
+    "NR-Aromatase": {
+      "n_measured": 4495,
+      "n_active": 223,
+      "n_inactive": 4272,
+      "active_ratio": 0.0496,
+      "n_missing": 1136
+    },
+    "NR-AhR": {
+      "n_measured": 5056,
+      "n_active": 606,
+      "n_inactive": 4450,
+      "active_ratio": 0.1199,
+      "n_missing": 575
+    },
+    "NR-PPAR-gamma": {
+      "n_measured": 4996,
+      "n_active": 147,
+      "n_inactive": 4849,
+      "active_ratio": 0.0294,
+      "n_missing": 635
+    },
+    "NR-ER-LBD": {
+      "n_measured": 5324,
+      "n_active": 260,
+      "n_inactive": 5064,
+      "active_ratio": 0.0488,
+      "n_missing": 307
+    },
+    "NR-AR-LBD": {
+      "n_measured": 5213,
+      "n_active": 178,
+      "n_inactive": 5035,
+      "active_ratio": 0.0341,
+      "n_missing": 418
+    },
+    "label_EDC_overall": {
+      "n_measured": 5631,
+      "n_active": 1431,
+      "n_inactive": 4200,
+      "active_ratio": 0.2541,
+      "n_missing": 0
+    }
+  }
+}

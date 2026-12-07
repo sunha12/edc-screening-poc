@@ -1,0 +1,22 @@
+[Unit]
+Description=EDC Screening - EPA ER/AR 참조표 갱신 (CTX API)
+# 망이 올라온 뒤에 돈다. 못 받으면 기존 파일을 그대로 둔다.
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/home/ubuntu/edc/edc_screening_app
+# CTX 키는 모델 서비스와 같은 파일에서 읽는다. 화면에서 키를 바꾸면
+# 다음 갱신부터 바뀐 키로 받는다. 키가 비어 있으면 스크립트가 그냥
+# 끝나고 기존 참조표가 남는다.
+ExecStart=/home/ubuntu/edc/venv/bin/python scripts/build_epa_reference.py
+# 어세이 14개를 차례로 받는다. 하나에 3분 안팎이라 넉넉히 둔다.
+TimeoutStartSec=5400
+# 받는 동안 다른 서비스를 밀어내지 않게 뒤로 물린다.
+Nice=10
+IOSchedulingClass=idle
+
+[Install]
+WantedBy=multi-user.target

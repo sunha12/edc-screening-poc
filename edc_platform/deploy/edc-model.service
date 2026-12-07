@@ -1,0 +1,18 @@
+[Unit]
+Description=EDC Screening - model service (FastAPI)
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/home/ubuntu/edc/edc_platform/model
+# 127.0.0.1 에만 묶는다. 이 서비스에는 인증이 없고, 크레딧 차감을
+# 우회해 추론을 부르는 경로가 되기 때문에 밖에 열지 않는다.
+ExecStart=/home/ubuntu/edc/venv/bin/python -m uvicorn app:app --host 127.0.0.1 --port 8000
+Restart=always
+RestartSec=5
+# 참조표와 학습 산출물을 읽느라 기동에 10초쯤 걸린다
+TimeoutStartSec=120
+
+[Install]
+WantedBy=multi-user.target

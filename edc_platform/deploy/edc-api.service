@@ -1,0 +1,22 @@
+[Unit]
+Description=EDC Screening - API (Fastify)
+After=network.target edc-model.service
+Wants=edc-model.service
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/home/ubuntu/edc/edc_platform/api
+ExecStart=/usr/bin/node dist/server.js
+Restart=always
+RestartSec=5
+
+# NODE_ENV 를 production 으로 두지 않는다 - 로컬에서 쓰던 그대로 돌린다.
+#   · 쿠키 secure 플래그가 꺼져 있어 HTTPS 없이도 로그인이 된다
+# 밖에서 아무나 들어오지 못하게 하는 것은 앱이 아니라 보안 그룹에서
+# 한다. 3000 포트를 팀 IP 에만 여는 방식이다.
+Environment=PORT=4000
+Environment=MODEL_URL=http://127.0.0.1:8000
+
+[Install]
+WantedBy=multi-user.target

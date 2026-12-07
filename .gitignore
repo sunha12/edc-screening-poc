@@ -1,0 +1,31 @@
+# 비밀정보 — 절대 올리지 않는다
+.env
+.env.local
+*.pem
+*.key
+
+# 데이터베이스 (계정·분석 내역이 들어 있다)
+*.db
+*.db-*
+*.db.bak*
+*.sqlite
+*.sqlite3
+
+# 의존성 · 빌드 산출물
+node_modules/
+.next/
+dist/
+*.tsbuildinfo
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
