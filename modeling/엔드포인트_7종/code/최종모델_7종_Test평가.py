@@ -111,8 +111,12 @@ def main() -> None:
             X = np.vstack([EF.build_row(mols[m], sp) for m in ids])
             y = prep.loc[ids, ep].to_numpy(int)
             s = mdl.predict_proba(X)[:, 1]
+            # 구조와 임계값을 함께 적는다 — 이 파일 하나로 FN·FP 를 가를 수
+            # 있어야 다른 사람이 mol_id 로 다시 조인하지 않는다.
             preds += [{"endpoint": ep, "분할": tag, "mol_id": m,
-                       "y_true": int(a), "y_score": float(b)}
+                       "smiles": prep.loc[m, "smiles"],
+                       "y_true": int(a), "y_score": float(b),
+                       "임계값": round(thr, 6)}
                       for m, a, b in zip(ids, y, s)]
 
             base = {"endpoint": ep, "분할": tag,
